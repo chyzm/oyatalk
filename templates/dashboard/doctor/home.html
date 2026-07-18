@@ -1,0 +1,257 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block page_title %}Doctor dashboard{% endblock %}
+
+{% block dashboard_css %}
+<style>
+  .availability-toggle {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 14px; border-radius: var(--radius-sm);
+    font-size: 13px; font-weight: 600;
+  }
+  .toggle-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--gray-400);
+  }
+  .toggle-dot.available { background: var(--wa-green); box-shadow: 0 0 0 3px rgba(37,211,102,.2); }
+
+  .queue-card {
+    padding: 16px 20px; display: flex;
+    align-items: center; gap: 16px; margin-bottom: 10px;
+  }
+  .queue-pos {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--green-50); color: var(--green-900);
+    display: grid; place-items: center;
+    font-size: 14px; font-weight: 700; flex-shrink: 0;
+  }
+  .queue-meta { flex: 1; }
+  .queue-meta .alias { font-weight: 700; font-size: 14px; }
+  .queue-meta .symptoms { font-size: 13px; color: var(--gray-600); margin-top: 2px; }
+  .queue-meta .time { font-size: 12px; color: var(--gray-400); margin-top: 2px; }
+
+  .active-session-banner {
+    background: var(--green-50); border: 1.5px solid var(--green-200);
+    border-radius: var(--radius-md); padding: 20px 24px; margin-bottom: 28px;
+    display: flex; align-items: center; gap: 20px;
+  }
+  .active-session-banner .pulse {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--wa-green);
+    animation: pulse 1.5s ease-in-out infinite;
+    flex-shrink: 0;
+  }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(37,211,102,.4); }
+    50% { box-shadow: 0 0 0 8px rgba(37,211,102,0); }
+  }
+  .active-session-banner h3 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .active-session-banner p { font-size: 13px; color: var(--gray-600); }
+
+  .chat-box {
+    background: var(--white); border: 1px solid var(--gray-200);
+    border-radius: var(--radius-md); display: flex; flex-direction: column;
+    height: 420px; overflow: hidden;
+  }
+  .chat-header {
+    padding: 14px 18px; border-bottom: 1px solid var(--gray-200);
+    font-weight: 600; font-size: 14px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .chat-messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .msg-bubble {
+    max-width: 75%; padding: 10px 14px;
+    border-radius: 14px; font-size: 14px; line-height: 1.5;
+  }
+  .msg-in  { background: var(--gray-100); border-radius: 4px 14px 14px 14px; align-self: flex-start; }
+  .msg-out { background: var(--green-900); color: #fff; border-radius: 14px 4px 14px 14px; align-self: flex-end; }
+  .msg-meta { font-size: 11px; opacity: .6; margin-top: 3px; }
+  .chat-input {
+    padding: 12px 16px; border-top: 1px solid var(--gray-200);
+    display: flex; gap: 8px;
+  }
+  .chat-input textarea {
+    flex: 1; padding: 10px 14px; border-radius: var(--radius-sm);
+    border: 1.5px solid var(--gray-200); font-size: 14px;
+    font-family: inherit; resize: none;
+    transition: border-color .15s;
+  }
+  .chat-input textarea:focus { outline: none; border-color: var(--green-500); }
+
+  .call-btns { display: flex; gap: 8px; padding: 8px 16px 4px; }
+</style>
+{% endblock %}
+
+{% block sidebar_nav %}
+  <div class="nav-section-label">Consults</div>
+  <a href="{% url 'doctor_dashboard' %}" class="nav-link active">
+    <span class="icon">▦</span> Dashboard
+    {% if queued_patients %}<span class="badge-count">{{ queued_patients|length }}</span>{% endif %}
+  </a>
+  <a href="#queue" class="nav-link">
+    <span class="icon">⏳</span> Queue
+  </a>
+  <div class="nav-section-label">Settings</div>
+  <a href="#" class="nav-link"><span class="icon">👤</span> My profile</a>
+{% endblock %}
+
+{% block topbar_actions %}
+  <form method="post" action="{% url 'doctor_dashboard' %}">
+    {% csrf_token %}
+    <button type="submit" name="toggle_availability"
+      class="btn {% if user.is_available %}btn-secondary{% else %}btn-primary{% endif %} btn-sm availability-toggle">
+      <div class="toggle-dot {% if user.is_available %}available{% endif %}"></div>
+      {% if user.is_available %}Available — go offline{% else %}Offline — go available{% endif %}
+    </button>
+  </form>
+{% endblock %}
+
+{% block dashboard_content %}
+
+<!-- Active session banner + chat -->
+{% if active_session %}
+<div class="active-session-banner">
+  <div class="pulse"></div>
+  <div style="flex:1">
+    <h3>Active consultation — {{ active_session.patient.alias }} ({{ active_session.patient.display_name }})</h3>
+    <p>Started {{ active_session.started_at|timesince }} ago · Numbers hidden from you</p>
+  </div>
+  <a href="{% url 'consult_detail' active_session.id %}" class="btn btn-primary btn-sm">Open chat</a>
+</div>
+
+<div class="chat-box" style="margin-bottom:32px">
+  <div class="chat-header">
+    <span style="width:8px;height:8px;border-radius:50%;background:var(--wa-green);display:inline-block"></span>
+    {{ active_session.patient.alias }} · {{ active_session.patient.display_name }}
+    <span style="margin-left:auto;font-size:12px;font-weight:400;color:var(--gray-400)">WhatsApp relay — number private</span>
+  </div>
+
+  <div class="chat-messages" id="chat-messages">
+    {% for msg in active_session.conversation.messages.all %}
+      <div class="msg-bubble {% if msg.direction == 'inbound' %}msg-in{% else %}msg-out{% endif %}">
+        {{ msg.content }}
+        <div class="msg-meta">{{ msg.sent_at|date:"H:i" }}</div>
+      </div>
+    {% empty %}
+      <p style="text-align:center;color:var(--gray-400);font-size:13px;margin-top:24px">No messages yet.</p>
+    {% endfor %}
+  </div>
+
+  <div class="call-btns">
+    <form method="post" action="{% url 'doctor_reply' %}" style="display:contents">
+      {% csrf_token %}
+      <input type="hidden" name="session_id" value="{{ active_session.id }}">
+      <input type="hidden" name="message" id="call-msg-voice" value="[Doctor is calling you — please accept the voice call on WhatsApp]">
+      <button type="submit" class="btn btn-secondary btn-sm">📞 Voice call</button>
+    </form>
+    <form method="post" action="{% url 'doctor_reply' %}" style="display:contents">
+      {% csrf_token %}
+      <input type="hidden" name="session_id" value="{{ active_session.id }}">
+      <input type="hidden" name="message" id="call-msg-video" value="[Doctor is requesting a video call — please accept on WhatsApp]">
+      <button type="submit" class="btn btn-secondary btn-sm">📹 Video call</button>
+    </form>
+  </div>
+
+  <form method="post" action="{% url 'doctor_reply' %}" class="chat-input">
+    {% csrf_token %}
+    <input type="hidden" name="session_id" value="{{ active_session.id }}">
+    <textarea name="message" placeholder="Type your reply to the patient…" rows="2" required></textarea>
+    <button type="submit" class="btn btn-primary">Send</button>
+  </form>
+</div>
+{% endif %}
+
+<!-- Stats -->
+<div class="stat-grid" style="margin-bottom:28px">
+  <div class="card stat-card">
+    <div class="value {% if user.is_available %}{% else %}{% endif %}" style="color:{% if user.is_available %}var(--wa-green){% else %}var(--gray-400){% endif %}">
+      {% if user.is_available %}Online{% else %}Offline{% endif %}
+    </div>
+    <div class="label">Your status</div>
+  </div>
+  <div class="card stat-card">
+    <div class="value" style="color:var(--amber)">{{ queued_patients|length }}</div>
+    <div class="label">In queue</div>
+  </div>
+  <div class="card stat-card">
+    <div class="value">{{ user.consult_sessions.count }}</div>
+    <div class="label">Total consultations</div>
+  </div>
+</div>
+
+<!-- Patient queue -->
+<div style="margin-bottom:16px">
+  <div class="section-title">Patient queue</div>
+</div>
+<div id="queue">
+  {% if queued_patients %}
+    {% for session in queued_patients %}
+    <div class="card queue-card">
+      <div class="queue-pos">{{ forloop.counter }}</div>
+      <div class="queue-meta">
+        <div class="alias">{{ session.patient.alias }}
+          <span style="font-weight:400;color:var(--gray-600)">· {{ session.patient.display_name }}</span>
+        </div>
+        <div class="symptoms">{{ session.symptoms|truncatechars:120 }}</div>
+        <div class="time">Waiting {{ session.queued_at|timesince }}</div>
+      </div>
+      <form method="post" action="{% url 'doctor_dashboard' %}">
+        {% csrf_token %}
+        <input type="hidden" name="accept_session" value="{{ session.id }}">
+        <button type="submit" class="btn btn-primary btn-sm">Accept</button>
+      </form>
+    </div>
+    {% endfor %}
+  {% else %}
+  <div class="card empty">
+    <div class="icon">✅</div>
+    <p>Queue is empty. Toggle yourself available to receive patients.</p>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+  // Scroll chat to bottom
+  const msgs = document.getElementById('chat-messages');
+  if (msgs) msgs.scrollTop = msgs.scrollHeight;
+
+  (function () {
+    let lastCount  = {{ queued_patients|length }};
+    let lastActive = "{{ active_session.id|default:'' }}";
+
+    function handleUpdate(data) {
+      const activeChanged = (data.active_session_id || '') !== lastActive;
+      const queueChanged  = data.queue_count !== lastCount;
+      if (activeChanged || queueChanged) location.reload();
+    }
+
+    // --- WebSocket (primary) ---
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    let ws;
+    let wsAlive = false;
+
+    function connectWS() {
+      ws = new WebSocket(proto + '//' + location.host + '/ws/doctor/queue/');
+      ws.onopen    = () => { wsAlive = true; };
+      ws.onmessage = (e) => handleUpdate(JSON.parse(e.data));
+      ws.onclose   = () => {
+        wsAlive = false;
+        // Reconnect after 5 s (handles transient disconnects)
+        setTimeout(connectWS, 5000);
+      };
+      ws.onerror   = () => ws.close();
+    }
+
+    connectWS();
+
+    // --- HTTP polling fallback (runs always at 30 s; only acts if WS is down) ---
+    setInterval(async function () {
+      if (wsAlive) return;          // WS is healthy — skip
+      try {
+        const res  = await fetch("{% url 'doctor_queue_status' %}");
+        const data = await res.json();
+        handleUpdate(data);
+      } catch (_) {}
+    }, 30000);
+  })();
+</script>
+{% endblock %}

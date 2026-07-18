@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block extra_css %}
+<style>
+  :root {
+    --adm-bg:     #0F172A;
+    --adm-surf:   #1E293B;
+    --adm-border: #334155;
+    --adm-text:   #CBD5E1;
+    --adm-muted:  #64748B;
+    --adm-accent: #F59E0B;
+    --adm-danger: #EF4444;
+    --adm-green:  #22C55E;
+  }
+  body { background: #F1F5F9; }
+  .admin-shell { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+  .admin-sidebar {
+    background: var(--adm-bg); display: flex; flex-direction: column;
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  }
+  .admin-brand {
+    padding: 20px 18px; border-bottom: 1px solid var(--adm-border);
+  }
+  .admin-brand .wordmark {
+    font-size: 16px; font-weight: 700; color: #fff;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .admin-brand .pip { width: 8px; height: 8px; border-radius: 50%; background: var(--adm-accent); }
+  .admin-brand .sub { font-size: 11px; font-weight: 700; color: var(--adm-accent); text-transform: uppercase; letter-spacing: .1em; margin-top: 3px; }
+  .admin-nav { padding: 10px 8px; flex: 1; }
+  .nav-g { font-size: 10px; font-weight: 700; color: var(--adm-muted); letter-spacing: .1em; text-transform: uppercase; padding: 0 8px; margin: 14px 0 4px; }
+  .anl {
+    display: flex; align-items: center; gap: 9px; padding: 8px 10px;
+    border-radius: 6px; color: var(--adm-text); font-size: 13.5px; font-weight: 500;
+    text-decoration: none; transition: background .12s, color .12s; margin-bottom: 1px;
+  }
+  .anl:hover { background: rgba(255,255,255,.07); color: #fff; text-decoration: none; }
+  .anl.active { background: rgba(245,158,11,.15); color: var(--adm-accent); }
+  .anl .ico { width: 16px; text-align: center; flex-shrink: 0; }
+  .anl .pill {
+    margin-left: auto; background: var(--adm-danger); color: #fff;
+    font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 99px;
+  }
+  .anl .pill-am { background: var(--adm-accent); }
+  .admin-footer { padding: 14px 10px; border-top: 1px solid var(--adm-border); }
+  .admin-uchip { padding: 8px 10px; }
+  .admin-uchip .uname { font-size: 13px; font-weight: 600; color: #fff; }
+  .admin-uchip .urole { font-size: 11px; color: var(--adm-accent); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+  .admin-main { display: flex; flex-direction: column; }
+  .admin-topbar {
+    background: #fff; border-bottom: 1px solid var(--gray-200); padding: 14px 28px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 10;
+  }
+  .admin-topbar h1 { font-size: 18px; font-weight: 600; color: #0F172A; }
+  .breadcrumb { font-size: 12px; color: var(--gray-400); display: flex; align-items: center; gap: 5px; margin-bottom: 2px; }
+  .admin-content { padding: 28px; flex: 1; }
+  .filter-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; align-items: center; }
+  .filter-bar .form-control { width: auto; }
+  .section-title { font-size: 12px; font-weight: 700; color: var(--gray-400); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 12px; }
+  @media (max-width: 900px) { .admin-shell { grid-template-columns: 1fr; } .admin-sidebar { display: none; } .admin-content { padding: 16px; } }
+</style>
+{% block admin_css %}{% endblock %}
+{% endblock %}
+{% block body %}
+<div class="admin-shell">
+  <nav class="admin-sidebar">
+    <div class="admin-brand">
+      <div class="wordmark"><div class="pip"></div> OyaTalk</div>
+      <div class="sub">Super Admin</div>
+    </div>
+    <div class="admin-nav">
+      <div class="nav-g">Overview</div>
+      <a href="{% url 'admin_dashboard' %}" class="anl {% block n_dash %}{% endblock %}"><span class="ico">▦</span> Dashboard</a>
+      <a href="{% url 'admin_audit_log' %}" class="anl {% block n_audit %}{% endblock %}"><span class="ico">📋</span> Audit log</a>
+      <div class="nav-g">Registration</div>
+      <a href="{% url 'admin_kyc_queue' %}" class="anl {% block n_kyc %}{% endblock %}">
+        <span class="ico">🔍</span> KYC queue
+        {% if stats.pending_kyc %}<span class="pill">{{ stats.pending_kyc }}</span>{% endif %}
+      </a>
+      <a href="{% url 'admin_tenant_list' %}" class="anl {% block n_ten %}{% endblock %}">
+        <span class="ico">🏢</span> Tenants
+        {% if stats.tenants_pending %}<span class="pill pill-am">{{ stats.tenants_pending }}</span>{% endif %}
+      </a>
+      <a href="{% url 'admin_platform_users' %}" class="anl {% block n_usr %}{% endblock %}"><span class="ico">👤</span> Staff accounts</a>
+      <div class="nav-g">Patients</div>
+      <a href="{% url 'admin_patient_list' %}" class="anl {% block n_pat %}{% endblock %}"><span class="ico">🧑‍⚕️</span> All patients</a>
+      <div class="nav-g">Activity</div>
+      <a href="{% url 'admin_call_logs' %}" class="anl {% block n_call %}{% endblock %}"><span class="ico">📞</span> Call logs</a>
+    </div>
+    <div class="admin-footer">
+      <div class="admin-uchip">
+        <div class="uname">{{ admin.full_name }}</div>
+        <div class="urole">Super Admin</div>
+      </div>
+      <form method="post" action="{% url 'admin_logout' %}" style="padding:0 10px;margin-top:8px">
+        {% csrf_token %}
+        <button class="btn btn-secondary btn-sm btn-full">Sign out</button>
+      </form>
+    </div>
+  </nav>
+  <div class="admin-main">
+    <div class="admin-topbar">
+      <div>
+        <div class="breadcrumb">Admin {% block breadcrumb %}{% endblock %}</div>
+        <h1>{% block page_title %}Dashboard{% endblock %}</h1>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center">{% block topbar_actions %}{% endblock %}</div>
+    </div>
+    <div class="admin-content">
+      {% if messages %}
+        <ul class="messages" style="margin-bottom:20px">
+          {% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+      {% block admin_content %}{% endblock %}
+    </div>
+  </div>
+</div>
+{% endblock %}

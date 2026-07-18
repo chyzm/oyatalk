@@ -1,0 +1,39 @@
+{% extends "admin_panel/base_admin.html" %}
+{% block page_title %}Audit log{% endblock %}
+{% block n_audit %}active{% endblock %}
+{% block breadcrumb %}› Audit log{% endblock %}
+{% block admin_content %}
+<div class="filter-bar">
+  <form method="get" style="display:contents">
+    <input type="text" name="action" class="form-control" placeholder="Filter by action…" value="{{ action_filter }}">
+    <select name="admin_id" class="form-control">
+      <option value="">All admins</option>
+      {% for a in admins %}<option value="{{ a.id }}" {% if admin_filter == a.id|stringformat:"s" %}selected{% endif %}>{{ a.full_name }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
+  </form>
+</div>
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Action</th><th>Admin</th><th>Detail</th><th>Object</th><th>IP</th><th>Time</th></tr></thead>
+      <tbody>
+        {% for log in logs %}
+        <tr>
+          <td style="font-weight:600;font-size:13px">{{ log.action }}</td>
+          <td style="font-size:13px">{{ log.admin.full_name|default:"—" }}</td>
+          <td style="font-size:12px;color:var(--gray-600);max-width:260px">{{ log.detail|truncatechars:80 }}</td>
+          <td style="font-size:12px;color:var(--gray-400)">
+            {% if log.obj_type %}{{ log.obj_type }}{% if log.obj_id %} #{{ log.obj_id|slice:":8" }}{% endif %}{% else %}—{% endif %}
+          </td>
+          <td style="font-size:12px;color:var(--gray-400);font-family:monospace">{{ log.ip_address|default:"—" }}</td>
+          <td style="font-size:12px;color:var(--gray-400);white-space:nowrap">{{ log.created_at|date:"d M Y H:i" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" style="text-align:center;color:var(--gray-400);padding:32px">No audit events.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

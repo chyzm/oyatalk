@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block extra_css %}
+<style>
+  .app-shell { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+
+  .sidebar {
+    background: var(--green-900);
+    display: flex; flex-direction: column;
+    position: sticky; top: 0; height: 100vh;
+  }
+  .sidebar-brand {
+    padding: 22px 18px 18px;
+    font-size: 16px; font-weight: 600; color: #fff;
+    display: flex; align-items: center; gap: 9px;
+    border-bottom: 1px solid rgba(255,255,255,.08);
+  }
+  .sidebar-brand .dot {
+    width: 24px; height: 24px; border-radius: 6px;
+    background: var(--wa-green); display: grid; place-items: center; font-size: 12px;
+  }
+  .sidebar-brand .tenant-name {
+    font-size: 12px; color: var(--green-200); font-weight: 400; margin-top: 1px;
+  }
+  .sidebar-nav { padding: 14px 10px; flex: 1; overflow-y: auto; }
+  .nav-section-label {
+    font-size: 10px; font-weight: 700; color: var(--green-200);
+    letter-spacing: .1em; text-transform: uppercase;
+    padding: 0 8px; margin: 14px 0 5px;
+  }
+  .nav-link {
+    display: flex; align-items: center; gap: 9px;
+    padding: 8px 9px; border-radius: var(--radius-sm);
+    color: rgba(255,255,255,.65); font-size: 13.5px; font-weight: 500;
+    text-decoration: none; transition: background .12s, color .12s;
+    margin-bottom: 1px;
+  }
+  .nav-link:hover { background: rgba(255,255,255,.08); color: #fff; text-decoration: none; }
+  .nav-link.active { background: rgba(255,255,255,.14); color: #fff; }
+  .nav-link .icon { width: 17px; text-align: center; flex-shrink: 0; }
+  .nav-link .badge-count {
+    margin-left: auto; background: var(--amber);
+    color: #fff; font-size: 11px; font-weight: 700;
+    padding: 1px 6px; border-radius: 99px;
+  }
+  .sidebar-footer {
+    padding: 12px 10px; border-top: 1px solid rgba(255,255,255,.08);
+  }
+  .user-info { padding: 8px 9px; }
+  .user-info .name { font-size: 13px; font-weight: 600; color: #fff; }
+  .user-info .role { font-size: 11px; color: var(--green-200); margin-top: 1px; }
+
+  .main { display: flex; flex-direction: column; overflow: hidden; }
+
+  .topbar {
+    padding: 16px 28px; background: var(--white);
+    border-bottom: 1px solid var(--gray-200);
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 10;
+  }
+  .topbar h1 { font-size: 18px; font-weight: 600; }
+  .topbar .actions { display: flex; align-items: center; gap: 10px; }
+
+  .content { padding: 28px; flex: 1; overflow-y: auto; }
+
+  @media (max-width: 768px) {
+    .app-shell { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .content { padding: 16px; }
+  }
+</style>
+{% block dashboard_css %}{% endblock %}
+{% endblock %}
+
+{% block body %}
+<div class="app-shell">
+  <nav class="sidebar" aria-label="Dashboard navigation">
+    <div class="sidebar-brand">
+      <div class="dot">+</div>
+      <div>
+        OyaTalk
+        {% if user and user.tenant %}
+          <div class="tenant-name">{{ user.tenant.name|truncatechars:22 }}</div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="sidebar-nav">
+      {% block sidebar_nav %}{% endblock %}
+    </div>
+    <div class="sidebar-footer">
+      {% if user %}
+        <div class="user-info">
+          <div class="name">{{ user.full_name|truncatechars:24 }}</div>
+          <div class="role">{{ user.get_role_display }}</div>
+        </div>
+      {% endif %}
+      <form method="post" action="{% url 'platform_logout' %}" style="padding:0 9px;margin-top:6px">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-secondary btn-sm btn-full">Sign out</button>
+      </form>
+    </div>
+  </nav>
+
+  <div class="main">
+    <div class="topbar">
+      <h1>{% block page_title %}Dashboard{% endblock %}</h1>
+      <div class="actions">{% block topbar_actions %}{% endblock %}</div>
+    </div>
+
+    <div class="content">
+      {% if messages %}
+        <ul class="messages" style="margin-bottom:20px">
+          {% for message in messages %}
+            <li class="{{ message.tags }}">{{ message }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+      {% block dashboard_content %}{% endblock %}
+    </div>
+  </div>
+</div>
+{% endblock %}

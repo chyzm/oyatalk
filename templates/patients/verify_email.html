@@ -1,0 +1,27 @@
+{% extends "base_auth.html" %}
+{% block title %}Verify your email — OyaTalk{% endblock %}
+{% block auth_content %}
+<h2>Check your email</h2>
+<p class="subtitle">
+  We sent a 6-digit verification code to your email address.
+  Enter it below to activate your account.
+</p>
+
+<form method="post" class="form-stack" style="margin-top:28px">
+  {% csrf_token %}
+  <div class="form-group">
+    <label for="otp">Verification code</label>
+    <input type="text" id="otp" name="otp" class="form-control"
+           placeholder="000000" maxlength="6" pattern="\d{6}"
+           inputmode="numeric" autocomplete="one-time-code"
+           style="font-size:28px;letter-spacing:10px;text-align:center;font-weight:600"
+           required autofocus>
+  </div>
+  <button type="submit" class="btn btn-primary btn-full">Verify email</button>
+</form>
+
+<p style="margin-top:20px;font-size:13px;color:var(--gray-600);text-align:center">
+  Didn't receive it? Check your spam folder, or
+  <a href="{% url 'patient_register' %}">start over</a>.
+</p>
+{% endblock %}

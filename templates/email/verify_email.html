@@ -1,0 +1,18 @@
+{% extends "email/base.html" %}
+{% block subject %}Verify your OyaTalk email{% endblock %}
+{% block content %}
+<h1 style="font-size:22px;font-weight:700;color:#1B4332;margin:0 0 8px">Verify your email</h1>
+<p style="color:#4B5563;line-height:1.6;margin:0 0 28px">
+  Hi {{ name }}, use the code below to verify your OyaTalk account.
+</p>
+
+<div style="background:#F0FAF4;border:1.5px solid #B7E4C7;border-radius:10px;padding:24px;text-align:center;margin-bottom:28px">
+  <div style="font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#40916C;margin-bottom:10px">Your verification code</div>
+  <div style="font-size:38px;font-weight:700;letter-spacing:.15em;color:#1B4332;font-family:monospace">{{ otp }}</div>
+  <div style="font-size:13px;color:#9CA3AF;margin-top:10px">Expires in {{ expiry_minutes }} minutes</div>
+</div>
+
+<p style="font-size:13px;color:#9CA3AF;margin:0">
+  Enter this code on the OyaTalk verification page. Do not share it with anyone.
+</p>
+{% endblock %}

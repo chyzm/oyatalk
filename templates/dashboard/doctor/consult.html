@@ -1,0 +1,194 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block page_title %}Consultation · {{ patient_alias }}{% endblock %}
+
+{% block dashboard_css %}
+<style>
+  .consult-layout { display: grid; grid-template-columns: 1fr 320px; gap: 20px; align-items: start; }
+  .chat-box {
+    background: var(--white); border: 1px solid var(--gray-200);
+    border-radius: var(--radius-md); display: flex;
+    flex-direction: column; height: calc(100vh - 180px);
+  }
+  .chat-header {
+    padding: 14px 18px; border-bottom: 1px solid var(--gray-200);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .chat-header .patient-info { flex: 1; }
+  .chat-header .name { font-weight: 700; font-size: 15px; }
+  .chat-header .alias { font-size: 12px; color: var(--gray-400); }
+  .chat-messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+  .msg-bubble { max-width: 78%; padding: 10px 14px; border-radius: 14px; font-size: 14px; line-height: 1.5; }
+  .msg-in  { background: var(--gray-100); border-radius: 4px 14px 14px 14px; align-self: flex-start; }
+  .msg-out { background: var(--green-900); color: #fff; border-radius: 14px 4px 14px 14px; align-self: flex-end; }
+  .msg-meta { font-size: 11px; opacity: .6; margin-top: 4px; }
+  .chat-input { padding: 14px 16px; border-top: 1px solid var(--gray-200); display: flex; flex-direction: column; gap: 8px; }
+  .chat-input textarea {
+    padding: 10px 14px; border-radius: var(--radius-sm);
+    border: 1.5px solid var(--gray-200); font-size: 14px;
+    font-family: inherit; resize: none; transition: border-color .15s;
+  }
+  .chat-input textarea:focus { outline: none; border-color: var(--green-500); }
+  .chat-input-row { display: flex; gap: 8px; align-items: flex-end; }
+
+  .info-panel { display: flex; flex-direction: column; gap: 14px; }
+  .info-card { padding: 18px 20px; }
+  .info-card h3 { font-size: 12px; font-weight: 700; color: var(--gray-400);
+    text-transform: uppercase; letter-spacing: .06em; margin-bottom: 12px; }
+  .info-row { display: flex; flex-direction: column; gap: 3px; margin-bottom: 10px; }
+  .info-row:last-child { margin-bottom: 0; }
+  .info-label { font-size: 11px; font-weight: 600; color: var(--gray-400); text-transform: uppercase; letter-spacing: .05em; }
+  .info-value { font-size: 14px; }
+
+  .notes-form textarea {
+    width: 100%; padding: 10px 12px; border-radius: var(--radius-sm);
+    border: 1.5px solid var(--gray-200); font-size: 13px;
+    font-family: inherit; resize: vertical; min-height: 100px;
+    transition: border-color .15s;
+  }
+  .notes-form textarea:focus { outline: none; border-color: var(--green-500); }
+
+  .privacy-note {
+    font-size: 12px; color: var(--gray-400);
+    display: flex; align-items: center; gap: 5px;
+    padding: 8px 12px; background: var(--gray-100);
+    border-radius: var(--radius-sm);
+  }
+
+  @media (max-width: 900px) {
+    .consult-layout { grid-template-columns: 1fr; }
+    .chat-box { height: 60vh; }
+  }
+</style>
+{% endblock %}
+
+{% block sidebar_nav %}
+  <div class="nav-section-label">Consults</div>
+  <a href="{% url 'doctor_dashboard' %}" class="nav-link">
+    <span class="icon">←</span> Back to dashboard
+  </a>
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="consult-layout">
+
+  <!-- Chat panel -->
+  <div class="chat-box">
+    <div class="chat-header">
+      <div style="width:38px;height:38px;border-radius:50%;background:var(--green-200);display:grid;place-items:center;font-weight:700;color:var(--green-900);flex-shrink:0">
+        {{ patient_name|first|upper }}
+      </div>
+      <div class="patient-info">
+        <div class="name">{{ patient_name }}</div>
+        <div class="alias">{{ patient_alias }} · number private</div>
+      </div>
+      <div class="privacy-note">🔒 Number hidden</div>
+    </div>
+
+    <div class="chat-messages" id="chat-scroll">
+      {% for msg in messages %}
+        <div class="msg-bubble {% if msg.direction == 'inbound' %}msg-in{% else %}msg-out{% endif %}">
+          {{ msg.content }}
+          <div class="msg-meta">
+            {% if msg.direction == 'inbound' %}Patient{% else %}You{% endif %}
+            · {{ msg.sent_at|date:"d M, H:i" }}
+          </div>
+        </div>
+      {% empty %}
+        <p style="text-align:center;color:var(--gray-400);font-size:13px;padding-top:32px">
+          No messages yet in this session.
+        </p>
+      {% endfor %}
+    </div>
+
+    <div class="chat-input">
+      <form method="post" action="{% url 'doctor_reply' %}">
+        {% csrf_token %}
+        <input type="hidden" name="session_id" value="{{ session.id }}">
+        <div class="chat-input-row">
+          <textarea name="message" placeholder="Type your reply… patient receives it on WhatsApp" rows="3" required></textarea>
+          <button type="submit" class="btn btn-primary">Send</button>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:6px">
+          <button type="submit" name="message" value="[Voice call initiated — please accept on WhatsApp]"
+            class="btn btn-secondary btn-sm">📞 Voice call</button>
+          <button type="submit" name="message" value="[Video call initiated — please accept on WhatsApp]"
+            class="btn btn-secondary btn-sm">📹 Video</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Info panel -->
+  <div class="info-panel">
+
+    <div class="card info-card">
+      <h3>Patient info</h3>
+      <div class="info-row">
+        <div class="info-label">Alias</div>
+        <div class="info-value" style="font-weight:700;font-family:monospace">{{ patient_alias }}</div>
+      </div>
+      <div class="info-row">
+        <div class="info-label">Name</div>
+        <div class="info-value">{{ patient_name }}</div>
+      </div>
+      <div class="info-row">
+        <div class="info-label">Session status</div>
+        <div class="info-value">
+          {% if session.status == "active" %}
+            <span class="badge badge-amber">Active</span>
+          {% elif session.status == "closed" %}
+            <span class="badge badge-green">Closed</span>
+          {% else %}
+            <span class="badge badge-gray">{{ session.get_status_display }}</span>
+          {% endif %}
+        </div>
+      </div>
+      <div class="info-row">
+        <div class="info-label">Duration</div>
+        <div class="info-value">
+          {% if session.duration_minutes %}{{ session.duration_minutes }} min{% else %}Ongoing{% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="card info-card">
+      <h3>Symptoms reported</h3>
+      <p style="font-size:14px;color:var(--gray-600);line-height:1.6">
+        {{ session.symptoms|default:"No symptoms recorded." }}
+      </p>
+    </div>
+
+    <div class="card info-card notes-form">
+      <h3>Clinical notes & prescription</h3>
+      <form method="post" action="{% url 'consult_detail' session.id %}">
+        {% csrf_token %}
+        <input type="hidden" name="save_notes" value="1">
+        <div class="form-group" style="margin-bottom:12px">
+          <label for="notes" style="font-size:12px;font-weight:600;color:var(--gray-600);text-transform:uppercase;letter-spacing:.05em">Notes</label>
+          <textarea id="notes" name="clinical_notes" placeholder="Diagnosis, observations…">{{ session.clinical_notes }}</textarea>
+        </div>
+        <div class="form-group" style="margin-bottom:14px">
+          <label for="prescription" style="font-size:12px;font-weight:600;color:var(--gray-600);text-transform:uppercase;letter-spacing:.05em">Prescription</label>
+          <textarea id="prescription" name="prescription" placeholder="Medication, dosage, duration…">{{ session.prescription }}</textarea>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="submit" class="btn btn-primary btn-sm">Save notes</button>
+          <button type="submit" name="close_session" value="1" class="btn btn-secondary btn-sm">Close session</button>
+        </div>
+      </form>
+      <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--gray-100)">
+        <a href="{% url 'download_prescription' session.id %}"
+           class="btn btn-secondary btn-sm" style="width:100%;justify-content:center">
+          ⬇ Download prescription PDF
+        </a>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const scroll = document.getElementById('chat-scroll');
+  if (scroll) scroll.scrollTop = scroll.scrollHeight;
+</script>
+{% endblock %}

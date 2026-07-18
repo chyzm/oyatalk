@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Application submitted — OyaTalk{% endblock %}
+{% block body %}
+<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px">
+  <div style="max-width:480px;width:100%;text-align:center">
+    <div style="font-size:52px;margin-bottom:20px">✅</div>
+    <h1 style="font-size:26px;font-weight:700;color:var(--green-900);margin-bottom:12px">Application submitted!</h1>
+    <p style="color:var(--gray-600);font-size:15px;line-height:1.7;margin-bottom:32px">
+      Thank you for registering with OyaTalk. Our team will review your KYC documents and
+      activate your account within <strong>24 hours</strong>. You'll receive an email when approved.
+    </p>
+    <div class="card" style="padding:20px 24px;text-align:left;margin-bottom:28px">
+      <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--gray-400);margin-bottom:12px">What happens next</div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          <div style="width:24px;height:24px;border-radius:50%;background:var(--green-50);color:var(--green-700);display:grid;place-items:center;font-size:12px;font-weight:700;flex-shrink:0">1</div>
+          <div style="font-size:14px;color:var(--gray-600)">Our team reviews your KYC documents (usually within 24 hours)</div>
+        </div>
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          <div style="width:24px;height:24px;border-radius:50%;background:var(--green-50);color:var(--green-700);display:grid;place-items:center;font-size:12px;font-weight:700;flex-shrink:0">2</div>
+          <div style="font-size:14px;color:var(--gray-600)">You receive a confirmation email when approved</div>
+        </div>
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          <div style="width:24px;height:24px;border-radius:50%;background:var(--green-50);color:var(--green-700);display:grid;place-items:center;font-size:12px;font-weight:700;flex-shrink:0">3</div>
+          <div style="font-size:14px;color:var(--gray-600)">Sign in to your staff portal and start receiving patients</div>
+        </div>
+      </div>
+    </div>
+    <a href="{% url 'home' %}" class="btn btn-secondary">Back to home</a>
+  </div>
+</div>
+{% endblock %}

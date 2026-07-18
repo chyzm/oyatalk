@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+{% block title %}My Health — OyaTalk{% endblock %}
+{% block extra_css %}
+<style>
+  .app-shell { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+
+  /* Sidebar */
+  .sidebar {
+    background: var(--green-900); padding: 0;
+    display: flex; flex-direction: column;
+    position: sticky; top: 0; height: 100vh;
+  }
+  .sidebar-brand {
+    padding: 24px 20px 20px;
+    font-size: 18px; font-weight: 600; color: #fff;
+    display: flex; align-items: center; gap: 10px;
+    border-bottom: 1px solid rgba(255,255,255,.1);
+  }
+  .sidebar-brand .dot {
+    width: 26px; height: 26px; border-radius: 7px;
+    background: var(--wa-green); display: grid; place-items: center; font-size: 13px;
+  }
+  .sidebar-nav { padding: 16px 12px; flex: 1; }
+  .nav-label { font-size: 11px; font-weight: 600; color: var(--green-200);
+    letter-spacing: .08em; text-transform: uppercase; padding: 0 8px; margin-bottom: 6px; margin-top: 16px; }
+  .nav-link {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 10px; border-radius: var(--radius-sm);
+    color: var(--green-200); font-size: 14px; font-weight: 500;
+    text-decoration: none; transition: background .15s, color .15s;
+  }
+  .nav-link:hover, .nav-link.active {
+    background: rgba(255,255,255,.1); color: #fff; text-decoration: none;
+  }
+  .nav-link .icon { width: 18px; text-align: center; }
+  .sidebar-footer { padding: 16px 12px; border-top: 1px solid rgba(255,255,255,.1); }
+  .user-chip {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; border-radius: var(--radius-sm);
+  }
+  .avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--green-500); display: grid;
+    place-items: center; font-size: 13px; font-weight: 600; color: #fff; flex-shrink: 0;
+  }
+  .user-chip .name { font-size: 13px; font-weight: 600; color: #fff; }
+  .user-chip .role { font-size: 11px; color: var(--green-200); }
+
+  /* Main */
+  .main { padding: 32px; overflow-y: auto; }
+  .page-header { margin-bottom: 28px; }
+  .page-header h1 { font-size: 22px; font-weight: 600; margin-bottom: 4px; }
+  .page-header p { color: var(--gray-600); font-size: 14px; }
+
+  /* Link banner */
+  .link-banner {
+    display: flex; align-items: center; gap: 16px;
+    background: var(--amber-50); border: 1px solid #FCD34D;
+    border-radius: var(--radius-md); padding: 16px 20px; margin-bottom: 24px;
+  }
+  .link-banner .icon { font-size: 24px; flex-shrink: 0; }
+  .link-banner p { font-size: 14px; color: #92400E; flex: 1; }
+  .link-banner strong { display: block; margin-bottom: 2px; }
+
+  /* Stat section */
+  .section-title {
+    font-size: 13px; font-weight: 600; color: var(--gray-400);
+    letter-spacing: .06em; text-transform: uppercase; margin-bottom: 12px;
+  }
+  .section { margin-bottom: 36px; }
+
+  /* Order card */
+  .order-card { padding: 16px 20px; margin-bottom: 10px; display: flex; align-items: center; gap: 16px; }
+  .order-card .order-ref { font-size: 13px; font-weight: 700; color: var(--green-900); font-family: monospace; }
+  .order-card .order-meta { font-size: 13px; color: var(--gray-600); }
+  .order-card .order-items { font-size: 14px; font-weight: 500; flex: 1; }
+
+  /* Consult card */
+  .consult-card { padding: 16px 20px; margin-bottom: 10px; }
+  .consult-card .doctor { font-size: 14px; font-weight: 600; }
+  .consult-card .date { font-size: 12px; color: var(--gray-400); }
+  .consult-card .symptoms { font-size: 13px; color: var(--gray-600); margin-top: 4px; }
+
+  /* Empty state */
+  .empty { text-align: center; padding: 40px 20px; color: var(--gray-400); }
+  .empty .icon { font-size: 40px; margin-bottom: 12px; }
+  .empty p { font-size: 14px; }
+
+  /* WA ribbon */
+  .wa-ribbon {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--wa-green); color: #fff;
+    font-size: 12px; font-weight: 600;
+    padding: 6px 12px; border-radius: 99px;
+    width: fit-content; margin-bottom: 24px;
+  }
+  .wa-ribbon .dot { width: 7px; height: 7px; border-radius: 50%; background: #fff; opacity: .7; }
+
+  @media (max-width: 768px) {
+    .app-shell { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .main { padding: 20px 16px; }
+  }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="app-shell">
+  <!-- Sidebar -->
+  <nav class="sidebar" aria-label="Main navigation">
+    <div class="sidebar-brand">
+      <div class="dot">+</div>
+      OyaTalk
+    </div>
+    <div class="sidebar-nav">
+      <div class="nav-label">Patient</div>
+      <a href="{% url 'patient_dashboard' %}" class="nav-link active">
+        <span class="icon">▦</span> Overview
+      </a>
+      <a href="#orders" class="nav-link">
+        <span class="icon">🛒</span> Orders
+      </a>
+      <a href="#consults" class="nav-link">
+        <span class="icon">🩺</span> Consultations
+      </a>
+      <div class="nav-label">Account</div>
+      <a href="{% url 'patient_link_whatsapp' %}" class="nav-link">
+        <span class="icon">🔗</span> Link WhatsApp
+      </a>
+    </div>
+    <div class="sidebar-footer">
+      <div class="user-chip">
+        <div class="avatar">{{ patient.display_name|first|upper }}</div>
+        <div>
+          <div class="name">{{ patient.display_name }}</div>
+          <div class="role">{{ patient.alias }}</div>
+        </div>
+      </div>
+      <form method="post" action="{% url 'patient_logout' %}" style="margin-top:8px">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-secondary btn-sm btn-full">Sign out</button>
+      </form>
+    </div>
+  </nav>
+
+  <!-- Main -->
+  <main class="main">
+    {% if messages %}
+      <ul class="messages" style="margin-bottom:20px">
+        {% for message in messages %}
+          <li class="{{ message.tags }}">{{ message }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+
+    <!-- WhatsApp connection status ribbon -->
+    {% if patient.has_whatsapp %}
+      <div class="wa-ribbon">
+        <div class="dot"></div>
+        Connected to WhatsApp
+      </div>
+    {% endif %}
+
+    <!-- Link banner — shown if not fully linked -->
+    {% if not is_fully_linked %}
+      <div class="link-banner">
+        <div class="icon">📱</div>
+        <div>
+          <p>
+            <strong>Connect your WhatsApp to unlock all features</strong>
+            Order medication and consult doctors directly from WhatsApp — your number stays private.
+          </p>
+        </div>
+        <a href="{% url 'patient_link_whatsapp' %}" class="btn btn-amber btn-sm">Link now</a>
+      </div>
+    {% endif %}
+
+    <!-- Page header -->
+    <div class="page-header">
+      <h1>Good day, {{ patient.display_name|truncatechars:20 }} 👋</h1>
+      <p>Here's your health activity on OyaTalk.</p>
+    </div>
+
+    <!-- Stats -->
+    <div class="stat-grid" style="margin-bottom:32px">
+      <div class="card stat-card">
+        <div class="value">{{ patient.orders.count }}</div>
+        <div class="label">Orders placed</div>
+      </div>
+      <div class="card stat-card">
+        <div class="value">{{ patient.consult_sessions.count }}</div>
+        <div class="label">Consultations</div>
+      </div>
+      <div class="card stat-card">
+        <div class="value">
+          {% if patient.orders.filter %}
+            {% with patient.orders.filter as active %}0{% endwith %}
+          {% else %}0{% endif %}
+        </div>
+        <div class="label">Active orders</div>
+      </div>
+    </div>
+
+    <!-- Recent Orders -->
+    <div class="section" id="orders">
+      <div class="section-title">Recent orders</div>
+      {% if recent_orders %}
+        {% for order in recent_orders %}
+          <div class="card order-card">
+            <div>
+              <div class="order-ref">#{{ order.id|stringformat:"s"|slice:":8"|upper }}</div>
+              <div class="order-meta">{{ order.ordered_at|date:"d M Y" }} · {{ order.tenant.name }}</div>
+            </div>
+            <div class="order-items">{{ order.item_summary|truncatechars:50 }}</div>
+            <div>
+              {% if order.status == "delivered" %}
+                <span class="badge badge-green">Delivered</span>
+              {% elif order.status == "cancelled" %}
+                <span class="badge badge-danger">Cancelled</span>
+              {% elif order.status == "pending" %}
+                <span class="badge badge-gray">Pending</span>
+              {% else %}
+                <span class="badge badge-amber">{{ order.get_status_display }}</span>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="card empty">
+          <div class="icon">🛒</div>
+          <p>No orders yet. Message us on WhatsApp to place your first order.</p>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Recent Consultations -->
+    <div class="section" id="consults">
+      <div class="section-title">Recent consultations</div>
+      {% if recent_consults %}
+        {% for session in recent_consults %}
+          <div class="card consult-card">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start">
+              <div>
+                <div class="doctor">
+                  {% if session.doctor %}Dr. {{ session.doctor.full_name }}{% else %}Awaiting doctor{% endif %}
+                </div>
+                <div class="date">{{ session.queued_at|date:"d M Y, H:i" }}</div>
+                {% if session.symptoms %}
+                  <div class="symptoms">{{ session.symptoms|truncatechars:100 }}</div>
+                {% endif %}
+              </div>
+              <div>
+                {% if session.status == "closed" %}
+                  <span class="badge badge-green">Closed</span>
+                {% elif session.status == "active" %}
+                  <span class="badge badge-amber">Active</span>
+                {% else %}
+                  <span class="badge badge-gray">{{ session.get_status_display }}</span>
+                {% endif %}
+              </div>
+            </div>
+            {% if session.prescription %}
+              <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--gray-100)">
+                <div style="font-size:12px;font-weight:600;color:var(--gray-400);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Prescription</div>
+                <div style="font-size:13px;color:var(--gray-800)">{{ session.prescription }}</div>
+              </div>
+            {% endif %}
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="card empty">
+          <div class="icon">🩺</div>
+          <p>No consultations yet. Message us on WhatsApp to speak with a doctor.</p>
+        </div>
+      {% endif %}
+    </div>
+  </main>
+</div>
+{% endblock %}

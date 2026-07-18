@@ -1,0 +1,22 @@
+{% extends "base_auth.html" %}
+{% block title %}Admin login — OyaTalk{% endblock %}
+{% block auth_content %}
+<div style="display:inline-flex;align-items:center;gap:6px;background:#FEF3C7;color:#92400E;font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:24px">
+  🔒 Restricted access
+</div>
+<h2>Admin sign in</h2>
+<p class="subtitle">Super administrators only. All sessions are logged.</p>
+<form method="post" class="form-stack" style="margin-top:24px">
+  {% csrf_token %}
+  <div class="form-group">
+    <label for="email">Email address</label>
+    <input type="email" id="email" name="email" class="form-control" placeholder="admin@oyatalk.ng" required autocomplete="email">
+  </div>
+  <div class="form-group">
+    <label for="password">Password</label>
+    <input type="password" id="password" name="password" class="form-control" required autocomplete="current-password">
+  </div>
+  <button type="submit" class="btn btn-primary btn-full" style="margin-top:4px">Sign in to admin panel</button>
+</form>
+<p class="auth-footer" style="margin-top:24px">Session expires after 8 hours. Every action you take is audit-logged.</p>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "admin_panel/base_admin.html" %}
+{% block page_title %}Staff accounts{% endblock %}
+{% block n_usr %}active{% endblock %}
+{% block breadcrumb %}› Staff{% endblock %}
+{% block admin_content %}
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Name</th><th>Role</th><th>Tenant</th><th>Email</th><th>Available</th><th>Status</th><th>Joined</th><th></th></tr></thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td style="font-weight:600">{{ u.full_name }}</td>
+          <td><span class="badge badge-gray" style="font-size:11px">{{ u.get_role_display }}</span></td>
+          <td style="font-size:13px;color:var(--gray-600)">{{ u.tenant.name|default:"Platform" }}</td>
+          <td style="font-size:13px;color:var(--gray-600)">{{ u.email }}</td>
+          <td>{% if u.is_available %}<span class="badge badge-green">Yes</span>{% else %}<span class="badge badge-gray">No</span>{% endif %}</td>
+          <td>{% if u.is_active %}<span class="badge badge-green">Active</span>{% else %}<span class="badge badge-danger">Inactive</span>{% endif %}</td>
+          <td style="font-size:12px;color:var(--gray-400)">{{ u.created_at|date:"d M Y" }}</td>
+          <td>
+            <form method="post" action="{% url 'admin_toggle_user' u.id %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-secondary btn-sm">
+                {% if u.is_active %}Deactivate{% else %}Activate{% endif %}
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" style="text-align:center;color:var(--gray-400);padding:32px">No staff accounts found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

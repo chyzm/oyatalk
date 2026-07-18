@@ -1,0 +1,39 @@
+{% extends "base_auth.html" %}
+{% block title %}Staff sign in — OyaTalk{% endblock %}
+{% block auth_content %}
+
+<div style="display:inline-flex;align-items:center;gap:6px;background:#DCFCE7;color:#166534;font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:24px">
+  + Staff portal
+</div>
+
+<h2>Staff sign in</h2>
+<p class="subtitle">For pharmacy staff and doctors. Use your account credentials.</p>
+
+{% if messages %}
+  {% for message in messages %}
+    <div class="alert alert-{{ message.tags }}" style="margin-top:16px">{{ message }}</div>
+  {% endfor %}
+{% endif %}
+
+<form method="post" class="form-stack" style="margin-top:24px">
+  {% csrf_token %}
+  <div class="form-group">
+    <label for="email">Email address</label>
+    <input type="email" id="email" name="email" class="form-control"
+           placeholder="you@clinic.com" required autocomplete="email">
+  </div>
+  <div class="form-group">
+    <label for="password">Password</label>
+    <input type="password" id="password" name="password" class="form-control"
+           required autocomplete="current-password">
+  </div>
+  <button type="submit" class="btn btn-primary btn-full" style="margin-top:4px">
+    Sign in
+  </button>
+</form>
+
+<p class="auth-footer" style="margin-top:24px">
+  Super admin? <a href="{% url 'admin_login' %}">Sign in to the admin panel</a>.
+</p>
+
+{% endblock %}

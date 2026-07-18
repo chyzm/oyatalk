@@ -1,0 +1,92 @@
+{% extends "admin_panel/base_admin.html" %}
+{% block page_title %}Call logs{% endblock %}
+{% block n_call %}active{% endblock %}
+{% block breadcrumb %}› Call logs{% endblock %}
+{% block admin_content %}
+<div style="background:var(--amber-50);border:1px solid #FCD34D;border-radius:var(--radius-sm);padding:10px 16px;font-size:13px;color:#92400E;margin-bottom:20px;display:flex;align-items:center;gap:8px">
+  🔒 <strong>Sensitive view.</strong> Real WhatsApp numbers for all call participants are visible below. This access is logged.
+</div>
+
+<div class="filter-bar">
+  <form method="get" style="display:contents">
+    <select name="type" class="form-control">
+      <option value="">All types</option>
+      <option value="voice" {% if call_type == 'voice' %}selected{% endif %}>Voice</option>
+      <option value="video" {% if call_type == 'video' %}selected{% endif %}>Video</option>
+    </select>
+    <select name="status" class="form-control">
+      <option value="">All statuses</option>
+      <option value="connected" {% if status == 'connected' %}selected{% endif %}>Connected</option>
+      <option value="missed" {% if status == 'missed' %}selected{% endif %}>Missed</option>
+      <option value="failed" {% if status == 'failed' %}selected{% endif %}>Failed</option>
+    </select>
+    <input type="date" name="from" class="form-control" value="{{ date_from }}" title="From date">
+    <input type="date" name="to" class="form-control" value="{{ date_to }}" title="To date">
+    <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
+    <a href="{% url 'admin_call_logs' %}" class="btn btn-secondary btn-sm">Clear</a>
+  </form>
+  <span style="font-size:13px;color:var(--gray-400);margin-left:auto">{{ total }} record{{ total|pluralize }}</span>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Patient alias</th>
+          <th>🔐 Patient number</th>
+          <th>Doctor</th>
+          <th>🔐 Doctor number</th>
+          <th>Status</th>
+          <th>Duration</th>
+          <th>Recording</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in calls_data %}
+        {% with call=item.call %}
+        <tr>
+          <td>
+            {% if call.call_type == 'voice' %}📞 Voice{% else %}📹 Video{% endif %}
+          </td>
+          <td style="font-family:monospace;font-weight:700;color:var(--green-900)">
+            <a href="{% url 'admin_patient_detail' call.consult_session.patient.id %}">
+              {{ call.consult_session.patient.alias }}
+            </a>
+          </td>
+          <td style="font-family:monospace;font-size:13px;color:var(--danger)">
+            {{ item.patient_number|default:"—" }}
+          </td>
+          <td style="font-size:13px">
+            {% if call.consult_session.doctor %}{{ call.consult_session.doctor.full_name }}{% else %}—{% endif %}
+          </td>
+          <td style="font-family:monospace;font-size:13px;color:var(--danger)">
+            {{ item.doctor_number|default:"—" }}
+          </td>
+          <td>
+            {% if call.status == 'connected' %}<span class="badge badge-green">Connected</span>
+            {% elif call.status == 'missed' %}<span class="badge badge-danger">Missed</span>
+            {% elif call.status == 'failed' %}<span class="badge badge-danger">Failed</span>
+            {% else %}<span class="badge badge-gray">{{ call.get_status_display }}</span>{% endif %}
+          </td>
+          <td style="font-size:13px">
+            {% if call.duration_seconds %}{{ call.duration_seconds }}s{% else %}—{% endif %}
+          </td>
+          <td>
+            {% if call.recording_url %}
+            <a href="{{ call.recording_url }}" target="_blank" class="btn btn-secondary btn-sm">▶ Play</a>
+            {% else %}—{% endif %}
+          </td>
+          <td style="font-size:12px;color:var(--gray-400);white-space:nowrap">{{ call.initiated_at|date:"d M Y H:i" }}</td>
+        </tr>
+        {% endwith %}
+        {% empty %}
+        <tr><td colspan="9" style="text-align:center;color:var(--gray-400);padding:40px">No call records found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

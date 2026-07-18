@@ -1,0 +1,251 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block page_title %}All orders{% endblock %}
+
+{% block dashboard_css %}
+<style>
+  .filter-tabs {
+    display: flex; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .filter-tab {
+    padding: 6px 14px; border-radius: 99px; font-size: 13px; font-weight: 500;
+    border: 1.5px solid var(--gray-200); background: var(--white);
+    color: var(--gray-600); text-decoration: none;
+    transition: border-color .12s, color .12s, background .12s;
+    white-space: nowrap;
+  }
+  .filter-tab:hover { border-color: var(--green-500); color: var(--green-700); text-decoration: none; }
+  .filter-tab.active {
+    background: var(--green-900); border-color: var(--green-900);
+    color: #fff;
+  }
+  .filter-tab .count {
+    display: inline-block; background: rgba(255,255,255,.2);
+    font-size: 11px; font-weight: 700; padding: 0 6px;
+    border-radius: 99px; margin-left: 4px;
+  }
+  .filter-tab:not(.active) .count {
+    background: var(--gray-100); color: var(--gray-600);
+  }
+
+  .order-row { transition: background .1s; }
+  .order-row:hover { background: var(--green-50) !important; }
+
+  .status-select {
+    padding: 5px 10px; border-radius: var(--radius-sm);
+    border: 1.5px solid var(--gray-200); font-size: 13px;
+    font-family: inherit; cursor: pointer; background: var(--white);
+  }
+  .status-select:focus { outline: none; border-color: var(--green-500); }
+
+  .note-input {
+    padding: 5px 10px; border-radius: var(--radius-sm);
+    border: 1.5px solid var(--gray-200); font-size: 13px;
+    font-family: inherit; background: var(--white); width: 130px;
+  }
+  .note-input:focus { outline: none; border-color: var(--green-500); }
+
+  .quick-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+
+  .empty-state {
+    padding: 64px 20px; text-align: center;
+  }
+  .empty-state .empty-icon {
+    font-size: 40px; margin-bottom: 14px;
+  }
+  .empty-state h3 { font-size: 16px; font-weight: 600; color: var(--green-900); margin-bottom: 6px; }
+  .empty-state p { font-size: 14px; color: var(--gray-400); }
+
+  .order-meta { font-size: 12px; color: var(--gray-400); margin-top: 2px; }
+  .items-list { font-size: 13px; color: var(--gray-600); max-width: 200px; }
+  .notes-pill {
+    display: inline-block; background: var(--amber-50); color: #92400E;
+    font-size: 11px; padding: 2px 7px; border-radius: 4px; margin-top: 4px;
+    max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+
+  .topbar-count {
+    font-size: 13px; color: var(--gray-600);
+  }
+  .topbar-count strong { color: var(--green-900); }
+</style>
+{% endblock %}
+
+{% block sidebar_nav %}
+  <div class="nav-section-label">Orders</div>
+  <a href="{% url 'pharmacy_dashboard' %}" class="nav-link">
+    <span class="icon">▦</span> Overview
+    {% if pending_count %}<span class="badge-count">{{ pending_count }}</span>{% endif %}
+  </a>
+  <a href="{% url 'pharmacy_orders' %}" class="nav-link {% if not status_filter %}active{% endif %}">
+    <span class="icon">📋</span> All orders
+  </a>
+  <a href="{% url 'pharmacy_orders' %}?status=pending" class="nav-link {% if status_filter == 'pending' %}active{% endif %}">
+    <span class="icon">⏳</span> Pending
+    {% if pending_count %}<span class="badge-count">{{ pending_count }}</span>{% endif %}
+  </a>
+  <a href="{% url 'pharmacy_orders' %}?status=ready" class="nav-link {% if status_filter == 'ready' %}active{% endif %}">
+    <span class="icon">✅</span> Ready for pickup
+  </a>
+  <div class="nav-section-label">Settings</div>
+  <a href="#" class="nav-link"><span class="icon">⚙</span> Pharmacy profile</a>
+{% endblock %}
+
+{% block topbar_actions %}
+  <span class="topbar-count">
+    <strong>{{ orders|length }}</strong> order{{ orders|length|pluralize }} {% if status_filter %}· {{ status_filter }}{% endif %}
+  </span>
+{% endblock %}
+
+{% block dashboard_content %}
+
+<!-- Filter tabs -->
+<div class="filter-tabs">
+  <a href="{% url 'pharmacy_orders' %}"
+     class="filter-tab {% if not status_filter %}active{% endif %}">
+    All
+  </a>
+  {% for value, label in statuses %}
+  <a href="{% url 'pharmacy_orders' %}?status={{ value }}"
+     class="filter-tab {% if status_filter == value %}active{% endif %}">
+    {{ label }}
+  </a>
+  {% endfor %}
+</div>
+
+<!-- Orders table -->
+<div class="card">
+  {% if orders %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Ref</th>
+          <th>Patient</th>
+          <th>Items</th>
+          <th>Type</th>
+          <th>Ordered</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for order in orders %}
+        <tr class="order-row">
+
+          <td>
+            <span style="font-family:monospace;font-weight:700;font-size:13px;color:var(--green-900)">
+              #{{ order.id|stringformat:"s"|slice:":8"|upper }}
+            </span>
+            <div class="order-meta">{{ order.ordered_at|date:"d M, H:i" }}</div>
+          </td>
+
+          <td>
+            <span style="font-weight:600">{{ order.patient.alias }}</span>
+            {% if order.patient.display_name %}
+              <div class="order-meta">{{ order.patient.display_name }}</div>
+            {% endif %}
+          </td>
+
+          <td class="items-list">
+            {{ order.item_summary|truncatechars:70 }}
+            {% if order.notes %}
+              <div class="notes-pill" title="{{ order.notes }}">📝 {{ order.notes }}</div>
+            {% endif %}
+          </td>
+
+          <td>
+            {% if order.delivery_type == "delivery" %}
+              <span class="badge badge-amber">Delivery</span>
+            {% else %}
+              <span class="badge badge-gray">Pickup</span>
+            {% endif %}
+          </td>
+
+          <td style="white-space:nowrap;font-size:13px;color:var(--gray-600)">
+            {{ order.ordered_at|timesince }} ago
+          </td>
+
+          <td>
+            {% if order.status == "pending" %}
+              <span class="badge badge-gray">Pending</span>
+            {% elif order.status == "confirmed" %}
+              <span class="badge badge-amber">Confirmed</span>
+            {% elif order.status == "preparing" %}
+              <span class="badge badge-amber">Preparing</span>
+            {% elif order.status == "ready" %}
+              <span class="badge badge-green">Ready</span>
+            {% elif order.status == "dispatched" %}
+              <span class="badge badge-amber">Dispatched</span>
+            {% elif order.status == "delivered" %}
+              <span class="badge badge-green">Delivered</span>
+            {% elif order.status == "cancelled" %}
+              <span class="badge badge-danger">Cancelled</span>
+            {% endif %}
+          </td>
+
+          <td>
+            {% if order.status not in "delivered,cancelled" %}
+            <form method="post" action="{% url 'update_order_status' order.id %}" class="quick-actions">
+              {% csrf_token %}
+              <input type="text" name="note" class="note-input" placeholder="Note (optional)">
+              {% if order.status == "pending" %}
+                <select name="status" class="status-select">
+                  <option value="confirmed">Confirm</option>
+                  <option value="cancelled">Cancel</option>
+                </select>
+              {% elif order.status == "confirmed" %}
+                <select name="status" class="status-select">
+                  <option value="preparing">Mark preparing</option>
+                  <option value="cancelled">Cancel</option>
+                </select>
+              {% elif order.status == "preparing" %}
+                <select name="status" class="status-select">
+                  <option value="ready">Mark ready</option>
+                </select>
+              {% elif order.status == "ready" %}
+                <select name="status" class="status-select">
+                  <option value="dispatched">Dispatched</option>
+                  <option value="delivered">Delivered</option>
+                </select>
+              {% elif order.status == "dispatched" %}
+                <select name="status" class="status-select">
+                  <option value="delivered">Delivered</option>
+                </select>
+              {% endif %}
+              <button type="submit" class="btn btn-primary btn-sm">Update</button>
+            </form>
+            {% else %}
+              <span style="font-size:13px;color:var(--gray-400)">
+                {% if order.completed_at %}{{ order.completed_at|date:"d M" }}{% else %}—{% endif %}
+              </span>
+            {% endif %}
+          </td>
+
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% else %}
+
+  <div class="empty-state">
+    {% if status_filter %}
+      <div class="empty-icon">🔍</div>
+      <h3>No {{ status_filter }} orders</h3>
+      <p>There are no orders with this status right now.</p>
+      <a href="{% url 'pharmacy_orders' %}" class="btn btn-secondary btn-sm" style="margin-top:16px">
+        View all orders
+      </a>
+    {% else %}
+      <div class="empty-icon">🎉</div>
+      <h3>No orders yet</h3>
+      <p>Orders placed through WhatsApp will appear here.</p>
+    {% endif %}
+  </div>
+
+  {% endif %}
+</div>
+
+{% endblock %}

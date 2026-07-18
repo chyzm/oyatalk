@@ -1,0 +1,55 @@
+{% extends "admin_panel/base_admin.html" %}
+{% block page_title %}Tenants{% endblock %}
+{% block n_ten %}active{% endblock %}
+{% block breadcrumb %}› Tenants{% endblock %}
+{% block topbar_actions %}<a href="#" class="btn btn-primary btn-sm">+ Invite tenant</a>{% endblock %}
+{% block admin_content %}
+<div class="filter-bar">
+  <form method="get" style="display:contents">
+    <input type="text" name="q" class="form-control" placeholder="Search name or email…" value="{{ search }}">
+    <select name="status" class="form-control">
+      <option value="">All statuses</option>
+      <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+      <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>Approved</option>
+      <option value="rejected" {% if status_filter == 'rejected' %}selected{% endif %}>Rejected</option>
+      <option value="suspended" {% if status_filter == 'suspended' %}selected{% endif %}>Suspended</option>
+    </select>
+    <select name="type" class="form-control">
+      <option value="">All types</option>
+      <option value="pharmacy" {% if type_filter == 'pharmacy' %}selected{% endif %}>Pharmacy</option>
+      <option value="doctor_practice" {% if type_filter == 'doctor_practice' %}selected{% endif %}>Doctor practice</option>
+    </select>
+    <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
+    {% if search or status_filter or type_filter %}<a href="{% url 'admin_tenant_list' %}" class="btn btn-secondary btn-sm">Clear</a>{% endif %}
+  </form>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Name</th><th>Type</th><th>Location</th><th>Status</th><th>Orders</th><th>Staff</th><th>Joined</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for t in tenants %}
+        <tr>
+          <td>
+            <a href="{% url 'admin_tenant_detail' t.id %}" style="font-weight:600">{{ t.name }}</a>
+            {% if t.email %}<br><span style="font-size:12px;color:var(--gray-400)">{{ t.email }}</span>{% endif %}
+          </td>
+          <td><span class="badge badge-gray" style="font-size:11px">{{ t.get_type_display }}</span></td>
+          <td style="font-size:13px;color:var(--gray-600)">{{ t.city|default:"—" }}{% if t.state %}, {{ t.state }}{% endif %}</td>
+          <td><span class="badge kyc-{{ t.kyc_status }}">{{ t.get_kyc_status_display }}</span></td>
+          <td style="font-size:13px">{{ t.order_count }}</td>
+          <td style="font-size:13px">{{ t.user_count }}</td>
+          <td style="font-size:12px;color:var(--gray-400);white-space:nowrap">{{ t.created_at|date:"d M Y" }}</td>
+          <td><a href="{% url 'admin_tenant_detail' t.id %}" class="btn btn-secondary btn-sm">View</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" style="text-align:center;color:var(--gray-400);padding:32px">No tenants found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

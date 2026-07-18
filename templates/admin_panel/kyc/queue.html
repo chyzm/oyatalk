@@ -1,0 +1,62 @@
+{% extends "admin_panel/base_admin.html" %}
+{% block page_title %}KYC queue{% endblock %}
+{% block n_kyc %}active{% endblock %}
+{% block breadcrumb %}› KYC review{% endblock %}
+
+{% block admin_content %}
+<div style="margin-bottom:20px;display:flex;align-items:center;gap:12px">
+  <div style="background:var(--danger-50);border:1px solid var(--danger);color:var(--danger);padding:8px 16px;border-radius:var(--radius-sm);font-size:14px;font-weight:600">
+    {{ pending_count }} document{{ pending_count|pluralize }} awaiting review
+  </div>
+</div>
+
+{% for doc in pending_docs %}
+<div class="card" style="padding:20px 24px;margin-bottom:14px">
+  <div style="display:flex;align-items:flex-start;gap:20px">
+    <div style="font-size:36px">📄</div>
+    <div style="flex:1">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+        <span style="font-weight:700;font-size:16px">{{ doc.get_doc_type_display }}</span>
+        <span class="badge badge-amber">Pending review</span>
+      </div>
+      <div style="font-size:13px;color:var(--gray-600);margin-bottom:8px">
+        <strong><a href="{% url 'admin_tenant_detail' doc.tenant.id %}">{{ doc.tenant.name }}</a></strong>
+        · {{ doc.tenant.get_type_display }}
+        · Submitted {{ doc.submitted_at|date:"d M Y, H:i" }}
+      </div>
+      {% if doc.file_url %}
+      <a href="{{ doc.file_url }}" target="_blank" class="btn btn-secondary btn-sm">
+        📎 View document
+      </a>
+      {% else %}
+      <span style="font-size:13px;color:var(--gray-400)">No file attached</span>
+      {% endif %}
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;min-width:160px">
+      <form method="post" action="{% url 'admin_kyc_doc_action' doc.id %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="verify">
+        <button type="submit" class="btn btn-primary btn-sm btn-full">✓ Verify document</button>
+      </form>
+      <form method="post" action="{% url 'admin_kyc_doc_action' doc.id %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="reject">
+        <select name="reason" class="form-control" style="font-size:12px;margin-bottom:6px">
+          <option value="Document is expired">Document expired</option>
+          <option value="Document is unclear or illegible">Illegible document</option>
+          <option value="Wrong document type submitted">Wrong document type</option>
+          <option value="Document does not match registration details">Details mismatch</option>
+        </select>
+        <button type="submit" class="btn btn-danger btn-sm btn-full">✗ Reject</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% empty %}
+<div class="card" style="padding:60px 20px;text-align:center">
+  <div style="font-size:48px;margin-bottom:16px">✅</div>
+  <p style="font-size:16px;font-weight:600;margin-bottom:4px">KYC queue is clear</p>
+  <p style="font-size:14px;color:var(--gray-400)">All submitted documents have been reviewed.</p>
+</div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,151 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block page_title %}Pharmacy overview{% endblock %}
+
+{% block dashboard_css %}
+<style>
+  .order-row { transition: background .1s; }
+  .order-row:hover { background: var(--green-50) !important; }
+  .status-select {
+    padding: 5px 10px; border-radius: var(--radius-sm);
+    border: 1.5px solid var(--gray-200); font-size: 13px;
+    font-family: inherit; cursor: pointer; background: var(--white);
+  }
+  .status-select:focus { outline: none; border-color: var(--green-500); }
+  .items-list { font-size: 13px; color: var(--gray-600); }
+  .quick-actions { display: flex; gap: 6px; align-items: center; }
+</style>
+{% endblock %}
+
+{% block sidebar_nav %}
+  <div class="nav-section-label">Orders</div>
+  <a href="{% url 'pharmacy_dashboard' %}" class="nav-link active">
+    <span class="icon">▦</span> Overview
+    {% if pending_count %}<span class="badge-count">{{ pending_count }}</span>{% endif %}
+  </a>
+  <a href="{% url 'pharmacy_orders' %}" class="nav-link">
+    <span class="icon">📋</span> All orders
+  </a>
+  <a href="{% url 'pharmacy_orders' %}?status=pending" class="nav-link">
+    <span class="icon">⏳</span> Pending
+  </a>
+  <a href="{% url 'pharmacy_orders' %}?status=ready" class="nav-link">
+    <span class="icon">✅</span> Ready for pickup
+  </a>
+  <div class="nav-section-label">Settings</div>
+  <a href="#" class="nav-link"><span class="icon">⚙</span> Pharmacy profile</a>
+{% endblock %}
+
+{% block topbar_actions %}
+  <span style="font-size:13px;color:var(--gray-600)">
+    {{ tenant.name }}
+  </span>
+{% endblock %}
+
+{% block dashboard_content %}
+
+<!-- Stats -->
+<div class="stat-grid" style="margin-bottom:28px">
+  <div class="card stat-card">
+    <div class="value" style="color:var(--amber)">{{ pending_count }}</div>
+    <div class="label">Pending orders</div>
+  </div>
+  <div class="card stat-card">
+    <div class="value">{{ active_orders|length }}</div>
+    <div class="label">Active today</div>
+  </div>
+  <div class="card stat-card">
+    <div class="value" style="color:var(--green-500)">{{ tenant.city|default:"—" }}</div>
+    <div class="label">Location</div>
+  </div>
+</div>
+
+<!-- Active orders table -->
+<div style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center">
+  <div class="section-title" style="margin-bottom:0">Active orders</div>
+  <a href="{% url 'pharmacy_orders' %}" class="btn btn-secondary btn-sm">View all</a>
+</div>
+
+<div class="card">
+  {% if active_orders %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Ref</th>
+          <th>Patient</th>
+          <th>Items</th>
+          <th>Time</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for order in active_orders %}
+        <tr class="order-row">
+          <td>
+            <span style="font-family:monospace;font-weight:700;font-size:13px;color:var(--green-900)">
+              #{{ order.id|stringformat:"s"|slice:":8"|upper }}
+            </span>
+          </td>
+          <td>
+            <span style="font-weight:600">{{ order.patient.alias }}</span><br>
+            <span style="font-size:12px;color:var(--gray-400)">{{ order.patient.display_name|default:"—" }}</span>
+          </td>
+          <td class="items-list">{{ order.item_summary|truncatechars:60 }}</td>
+          <td style="white-space:nowrap;font-size:13px;color:var(--gray-600)">
+            {{ order.ordered_at|timesince }} ago
+          </td>
+          <td>
+            {% if order.status == "pending" %}
+              <span class="badge badge-gray">Pending</span>
+            {% elif order.status == "confirmed" %}
+              <span class="badge badge-amber">Confirmed</span>
+            {% elif order.status == "preparing" %}
+              <span class="badge badge-amber">Preparing</span>
+            {% elif order.status == "ready" %}
+              <span class="badge badge-green">Ready</span>
+            {% else %}
+              <span class="badge badge-gray">{{ order.get_status_display }}</span>
+            {% endif %}
+          </td>
+          <td>
+            <form method="post" action="{% url 'update_order_status' order.id %}" class="quick-actions">
+              {% csrf_token %}
+              {% if order.status == "pending" %}
+                <select name="status" class="status-select">
+                  <option value="confirmed">Confirm</option>
+                  <option value="cancelled">Cancel</option>
+                </select>
+              {% elif order.status == "confirmed" %}
+                <select name="status" class="status-select">
+                  <option value="preparing">Mark preparing</option>
+                  <option value="cancelled">Cancel</option>
+                </select>
+              {% elif order.status == "preparing" %}
+                <select name="status" class="status-select">
+                  <option value="ready">Mark ready</option>
+                </select>
+              {% elif order.status == "ready" %}
+                <select name="status" class="status-select">
+                  <option value="delivered">Delivered</option>
+                  <option value="dispatched">Dispatched</option>
+                </select>
+              {% endif %}
+              {% if order.status not in "delivered,cancelled" %}
+                <button type="submit" class="btn btn-primary btn-sm">Update</button>
+              {% endif %}
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty" style="padding:48px 20px">
+    <div class="icon">🎉</div>
+    <p>No active orders right now. New orders will appear here automatically.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
